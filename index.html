@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PR #806 — Manual Invoice Billing Brief</title>
+<style>
+  :root {
+    --bg:#020617; --panel:#0f172a; --panel2:#111827; --line:#263244; --text:#e5e7eb; --muted:#94a3b8;
+    --cyan:#22d3ee; --green:#34d399; --violet:#a78bfa; --amber:#fbbf24; --rose:#fb7185; --orange:#fb923c;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:radial-gradient(circle at top left, rgba(34,211,238,.14), transparent 28%), radial-gradient(circle at top right, rgba(167,139,250,.10), transparent 28%), var(--bg); color:var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; }
+  body:before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.24; background-image: linear-gradient(#1e293b 1px, transparent 1px), linear-gradient(90deg, #1e293b 1px, transparent 1px); background-size:40px 40px; }
+  .wrap { position:relative; max-width:1180px; margin:0 auto; padding:34px 22px 64px; }
+  header { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-bottom:22px; }
+  .eyebrow { display:inline-flex; align-items:center; gap:8px; color:var(--cyan); font-weight:700; letter-spacing:.12em; text-transform:uppercase; font-size:12px; }
+  .pulse { width:9px; height:9px; border-radius:50%; background:var(--green); box-shadow:0 0 0 0 rgba(52,211,153,.8); animation:pulse 1.8s infinite; }
+  @keyframes pulse { 70% { box-shadow:0 0 0 10px rgba(52,211,153,0); } 100% { box-shadow:0 0 0 0 rgba(52,211,153,0); } }
+  h1 { margin:10px 0 8px; font-size:42px; line-height:1.05; letter-spacing:-.04em; }
+  h2 { margin:0 0 14px; font-size:21px; letter-spacing:-.02em; }
+  h3 { margin:0; font-size:15px; }
+  p { color:#cbd5e1; line-height:1.55; }
+  a { color:var(--cyan); text-decoration:none; }
+  .meta { color:var(--muted); font-size:14px; }
+  .pillbox { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+  .pill { border:1px solid var(--line); background:rgba(15,23,42,.72); color:#cbd5e1; border-radius:999px; padding:7px 10px; font-size:12px; }
+  .pill strong { color:white; }
+  .grid { display:grid; gap:16px; }
+  .cards { grid-template-columns: repeat(4, 1fr); margin:22px 0; }
+  .card { border:1px solid var(--line); background:linear-gradient(180deg, rgba(15,23,42,.92), rgba(15,23,42,.68)); border-radius:18px; padding:18px; box-shadow:0 20px 60px rgba(0,0,0,.28); }
+  .metric { font-size:32px; font-weight:800; letter-spacing:-.04em; }
+  .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.09em; }
+  .diagram-card { border:1px solid var(--line); border-radius:24px; padding:16px; background:rgba(2,6,23,.58); overflow:hidden; }
+  svg { width:100%; height:auto; display:block; }
+  .two { grid-template-columns: 1.15fr .85fr; align-items:start; }
+  .section { margin-top:18px; }
+  .section .card { height:100%; }
+  ul { padding-left:18px; margin:10px 0 0; color:#cbd5e1; }
+  li { margin:7px 0; }
+  .flow-note { font-size:13px; color:#cbd5e1; }
+  .concerns { grid-template-columns: repeat(2, minmax(0,1fr)); margin-top:18px; }
+  .concern-card { border:1px solid var(--line); background:rgba(15,23,42,.74); border-radius:18px; padding:15px; }
+  .concern-head { display:flex; justify-content:space-between; gap:12px; align-items:baseline; border-bottom:1px solid rgba(148,163,184,.18); padding-bottom:10px; margin-bottom:8px; }
+  .concern-head span { color:var(--muted); font-size:12px; white-space:nowrap; }
+  .file-row { list-style:none; margin:9px 0; display:grid; grid-template-columns: 1fr auto; gap:8px 12px; align-items:center; }
+  .file-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; color:#dbeafe; overflow-wrap:anywhere; }
+  .file-meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11px; color:#9ca3af; }
+  .mini-bar { grid-column:1 / -1; height:4px; background:#1e293b; border-radius:99px; overflow:hidden; }
+  .mini-bar i { display:block; height:100%; background:linear-gradient(90deg, var(--cyan), var(--violet)); border-radius:99px; }
+  .review-item { border-left:3px solid var(--line); padding:11px 12px; background:rgba(15,23,42,.72); border-radius:12px; margin:9px 0; }
+  .review-item.warn { border-left-color:var(--amber); } .review-item.ok { border-left-color:var(--green); }
+  .review-item p { margin:6px 0 0; font-size:13px; color:#cbd5e1; }
+  .timeline { display:grid; grid-template-columns: repeat(5,1fr); gap:10px; }
+  .step { border:1px solid rgba(148,163,184,.22); border-radius:16px; padding:12px; background:rgba(2,6,23,.42); min-height:116px; }
+  .step b { color:white; } .step p { margin:7px 0 0; font-size:12px; color:#aebbd0; }
+  .footer { margin-top:28px; color:var(--muted); font-size:12px; text-align:center; }
+  @media (max-width:900px) { .cards,.two,.concerns,.timeline { grid-template-columns:1fr; } header { display:block; } .pillbox { justify-content:flex-start; } h1 { font-size:34px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow"><span class="pulse"></span> Visual PR Brief</div>
+      <h1>PR #806 — Manual Invoice Billing</h1>
+      <div class="meta"><a href="https://github.com/stream-pay/spall/pull/806">https://github.com/stream-pay/spall/pull/806</a> · feature/str-1226-manual-invoice-billing → dev</div>
+    </div>
+    <div class="pillbox">
+      <span class="pill"><strong>OPEN</strong></span>
+      <span class="pill">Draft: <strong>True</strong></span>
+      <span class="pill">Mergeable: <strong>MERGEABLE</strong></span>
+      <span class="pill">Updated: <strong>2026-05-22</strong></span>
+    </div>
+  </header>
+
+  <div class="grid cards">
+    <div class="card"><div class="label">Changed files</div><div class="metric">39</div></div>
+    <div class="card"><div class="label">Additions</div><div class="metric" style="color:var(--green)">+2895</div></div>
+    <div class="card"><div class="label">Deletions</div><div class="metric" style="color:var(--rose)">-1244</div></div>
+    <div class="card"><div class="label">Review findings</div><div class="metric" style="color:var(--amber)">3→0</div></div>
+  </div>
+
+  <section class="diagram-card">
+    <svg viewBox="0 0 1120 560" role="img" aria-label="Manual invoice billing architecture map">
+      <defs>
+        <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.8"/></pattern>
+        <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#64748b"/></marker>
+        <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#34d399"/></marker>
+        <marker id="arrowRose" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#fb7185"/></marker>
+        <filter id="glow"><feGaussianBlur stdDeviation="3" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <rect width="1120" height="560" fill="#020617"/><rect width="1120" height="560" fill="url(#grid)" opacity=".55"/>
+      <path d="M170 140 C250 140 250 92 340 92" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+      <path d="M500 92 C585 92 565 140 660 140" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+      <path d="M780 140 C860 140 855 92 940 92" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+      <path d="M740 188 C740 244 520 245 520 300" stroke="#34d399" stroke-width="2.2" fill="none" marker-end="url(#arrowGreen)"/>
+      <path d="M520 360 C520 416 745 419 745 472" stroke="#34d399" stroke-width="2.2" fill="none" marker-end="url(#arrowGreen)"/>
+      <path d="M430 360 C430 430 285 430 285 472" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+      <path d="M250 188 C250 265 290 278 365 300" stroke="#fbbf24" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+      <path d="M910 188 C890 260 820 305 645 318" stroke="#fb7185" stroke-width="2" fill="none" stroke-dasharray="7 5" marker-end="url(#arrowRose)"/>
+
+      <g class="node"><rect x="40" y="102" width="150" height="86" rx="14" fill="#0f172a"/><rect x="40" y="102" width="150" height="86" rx="14" fill="rgba(8,51,68,.42)" stroke="#22d3ee" stroke-width="2"/><text x="115" y="135" text-anchor="middle" fill="#e0f2fe" font-size="14" font-weight="700">Admin UI</text><text x="115" y="157" text-anchor="middle" fill="#94a3b8" font-size="11">Billing tab + info flow</text></g>
+      <g><rect x="320" y="50" width="210" height="84" rx="14" fill="#0f172a"/><rect x="320" y="50" width="210" height="84" rx="14" fill="rgba(6,78,59,.42)" stroke="#34d399" stroke-width="2"/><text x="425" y="82" text-anchor="middle" fill="#dcfce7" font-size="14" font-weight="700">/admin/billing APIs</text><text x="425" y="105" text-anchor="middle" fill="#94a3b8" font-size="11">preview · execute · invoices</text></g>
+      <g><rect x="645" y="102" width="180" height="86" rx="14" fill="#0f172a"/><rect x="645" y="102" width="180" height="86" rx="14" fill="rgba(6,78,59,.42)" stroke="#34d399" stroke-width="2"/><text x="735" y="133" text-anchor="middle" fill="#dcfce7" font-size="14" font-weight="700">Eligibility + Guards</text><text x="735" y="156" text-anchor="middle" fill="#94a3b8" font-size="11">closed period · Stripe ready</text></g>
+      <g><rect x="910" y="50" width="170" height="84" rx="14" fill="#0f172a"/><rect x="910" y="50" width="170" height="84" rx="14" fill="rgba(76,29,149,.42)" stroke="#a78bfa" stroke-width="2"/><text x="995" y="82" text-anchor="middle" fill="#ede9fe" font-size="14" font-weight="700">Billing DB</text><text x="995" y="105" text-anchor="middle" fill="#94a3b8" font-size="11">invoice + state history</text></g>
+
+      <g><rect x="345" y="300" width="230" height="82" rx="14" fill="#0f172a"/><rect x="345" y="300" width="230" height="82" rx="14" fill="rgba(6,78,59,.42)" stroke="#34d399" stroke-width="2"/><text x="460" y="331" text-anchor="middle" fill="#dcfce7" font-size="14" font-weight="700">Manual calculator</text><text x="460" y="354" text-anchor="middle" fill="#94a3b8" font-size="11">day-level proration · merged intervals</text></g>
+      <g><rect x="655" y="442" width="210" height="82" rx="14" fill="#0f172a"/><rect x="655" y="442" width="210" height="82" rx="14" fill="rgba(120,53,15,.34)" stroke="#fbbf24" stroke-width="2" filter="url(#glow)"/><text x="760" y="472" text-anchor="middle" fill="#fef3c7" font-size="14" font-weight="700">Stripe Invoice</text><text x="760" y="495" text-anchor="middle" fill="#94a3b8" font-size="11">InvoiceItem idempotency · pay</text></g>
+      <g><rect x="185" y="442" width="205" height="82" rx="14" fill="#0f172a"/><rect x="185" y="442" width="205" height="82" rx="14" fill="rgba(76,29,149,.42)" stroke="#a78bfa" stroke-width="2"/><text x="287" y="472" text-anchor="middle" fill="#ede9fe" font-size="14" font-weight="700">Snapshot ledger</text><text x="287" y="495" text-anchor="middle" fill="#94a3b8" font-size="11">amount · currency · evidence JSON</text></g>
+      <g><rect x="95" y="276" width="170" height="78" rx="14" fill="#0f172a"/><rect x="95" y="276" width="170" height="78" rx="14" fill="rgba(251,146,60,.25)" stroke="#fb923c" stroke-width="2"/><text x="180" y="306" text-anchor="middle" fill="#ffedd5" font-size="14" font-weight="700">Onboarding READY</text><text x="180" y="329" text-anchor="middle" fill="#94a3b8" font-size="11">sync billing state</text></g>
+      <g><rect x="880" y="278" width="180" height="80" rx="14" fill="#0f172a"/><rect x="880" y="278" width="180" height="80" rx="14" fill="rgba(136,19,55,.42)" stroke="#fb7185" stroke-width="2"/><text x="970" y="309" text-anchor="middle" fill="#ffe4e6" font-size="14" font-weight="700">Webhook safety</text><text x="970" y="332" text-anchor="middle" fill="#94a3b8" font-size="11">paid never regresses</text></g>
+
+      <g><rect x="40" y="24" width="1040" height="514" rx="18" fill="none" stroke="#334155" stroke-width="1.2" stroke-dasharray="8 6" opacity=".8"/><text x="60" y="48" fill="#94a3b8" font-size="12">Runtime path: subscription billing removed; closed-period manual invoices only</text></g>
+    </svg>
+  </section>
+
+  <section class="grid two section">
+    <div class="card">
+      <h2>What this PR changes</h2>
+      <p>Implements STR-1226 manual invoice billing for Stripe operators and removes the old subscription-quantity/deferred billing runtime path.</p>
+      <h3 style="margin-top:14px;color:#e0f2fe">Core backend</h3>
+      <ul>
+        <li>Adds manual billing state history and billing invoice tables/models/migration.</li>
+        <li>Adds day-level prorating, same-day transfer handling, and merged interval billing-day accounting.</li>
+        <li>Adds admin preview/execute APIs with closed-period enforcement and explicit allowlist handling.</li>
+        <li>Wires READY onboarding approval and machine changes into billing-state sync.</li>
+      </ul>
+      <h3 style="margin-top:14px;color:#dcfce7">Safety/risk guards</h3>
+      <ul>
+        <li>Requires Role.USER, Stripe operator, READY onboarding, Stripe customer, default payment method, and no active legacy subscription.</li>
+        <li>Rejects current/future billing periods and explicit empty operator allowlists.</li>
+        <li>Fetches Stripe default payment method fresh at execution time.</li>
+        <li>Persists/reuses Stripe InvoiceItem IDs to prevent duplicate invoice items on retry.</li>
+      </ul>
+      <h3 style="margin-top:14px;color:#fef3c7">Frontend/admin cleanup</h3>
+      <ul>
+        <li>Replaces subscription billing dashboard hooks/endpoints with the billing-info flow.</li>
+        <li>Removes deferred billing job wiring and stale subscription quantity runtime paths.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Reviewer focus</h2>
+      <ul>
+        <li><strong>Safety:</strong> no runtime path can create/revive Stripe Subscriptions.</li>
+        <li><strong>Money correctness:</strong> price comes from accepted onboarding plan; closed periods only.</li>
+        <li><strong>Idempotency:</strong> Stripe InvoiceItems are persisted/reused on retry.</li>
+        <li><strong>State integrity:</strong> `paid` invoice cannot regress to `payment_failed`.</li>
+        <li><strong>Ops:</strong> seed script rejects explicit empty allowlists.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Execution path</h2>
+    <div class="timeline">
+      <div class="step"><b>1. Seed cutover</b><p>Explicit operator allowlist or intentional all-Stripe run. Empty allowlist is blocked.</p></div>
+      <div class="step"><b>2. Preview</b><p>Admin API calculates billable machines, excludes current/future periods, returns evidence.</p></div>
+      <div class="step"><b>3. Execute</b><p>Operator eligibility, payment method freshness, no active legacy subscription.</p></div>
+      <div class="step"><b>4. Stripe</b><p>Create/reuse InvoiceItems, finalize invoice, pay; persist Stripe ids for retry safety.</p></div>
+      <div class="step"><b>5. Webhooks</b><p>Mirror Stripe status locally; paid stays paid even with out-of-order failures.</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Files grouped by concern</h2>
+    <div class="grid concerns"><section class="concern-card">
+      <div class="concern-head"><h3>Admin UI + API surface</h3><span>10 files · +572 / -172</span></div>
+      <ul><li class="file-row"><span class="file-name">streampay_core/app/services/admin/billing/view.py</span><span class="file-meta">+453 / -0</span><div class="mini-bar"><i style="width:11%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/admin/billing/models.py</span><span class="file-meta">+71 / -0</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">client_dashboard/src/Components/Billing/BillingSettingsTab.tsx</span><span class="file-meta">+27 / -33</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">client_dashboard/src/pages/Dashboard/MetabasePages/StripeAccounts.tsx</span><span class="file-meta">+3 / -55</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">client_dashboard/src/data/mutation/useRunDeferredBillingMutation.ts</span><span class="file-meta">+0 / -38</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/admin/view.py</span><span class="file-meta">+3 / -29</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">client_dashboard/src/data/query/useBillingInfoQuery.ts</span><span class="file-meta">+12 / -13</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">client_dashboard/src/data/constants/index.ts</span><span class="file-meta">+2 / -2</span><div class="mini-bar"><i style="width:2%"></i></div></li></ul>
+    </section><section class="concern-card">
+      <div class="concern-head"><h3>Manual billing core</h3><span>4 files · +534 / -0</span></div>
+      <ul><li class="file-row"><span class="file-name">streampay_core/app/services/billing/manual_billing_calculator.py</span><span class="file-meta">+218 / -0</span><div class="mini-bar"><i style="width:5%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/billing/manual_billing_eligibility.py</span><span class="file-meta">+149 / -0</span><div class="mini-bar"><i style="width:4%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/billing/manual_billing_pricing.py</span><span class="file-meta">+84 / -0</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/billing/manual_billing_info_service.py</span><span class="file-meta">+83 / -0</span><div class="mini-bar"><i style="width:2%"></i></div></li></ul>
+    </section><section class="concern-card">
+      <div class="concern-head"><h3>Stripe invoice execution</h3><span>2 files · +611 / -32</span></div>
+      <ul><li class="file-row"><span class="file-name">streampay_core/app/services/billing/manual_invoice_service.py</span><span class="file-meta">+487 / -0</span><div class="mini-bar"><i style="width:12%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/billing/subscription_handlers.py</span><span class="file-meta">+124 / -32</span><div class="mini-bar"><i style="width:4%"></i></div></li></ul>
+    </section><section class="concern-card">
+      <div class="concern-head"><h3>State/history + DB models</h3><span>5 files · +360 / -0</span></div>
+      <ul><li class="file-row"><span class="file-name">streampay_common/streampay_common/dal/models/billing_invoice.py</span><span class="file-meta">+125 / -0</span><div class="mini-bar"><i style="width:3%"></i></div></li><li class="file-row"><span class="file-name">streampay_common/migrations/versions/2026_05_20_1200-manual_invoice_billing.py</span><span class="file-meta">+116 / -0</span><div class="mini-bar"><i style="width:3%"></i></div></li><li class="file-row"><span class="file-name">streampay_common/streampay_common/dal/models/machine_billing_state_history.py</span><span class="file-meta">+83 / -0</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">streampay_common/streampay_common/enums.py</span><span class="file-meta">+35 / -0</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">streampay_common/streampay_common/dal/models/audit_log.py</span><span class="file-meta">+1 / -0</span><div class="mini-bar"><i style="width:2%"></i></div></li></ul>
+    </section><section class="concern-card">
+      <div class="concern-head"><h3>Onboarding + machine sync</h3><span>9 files · +462 / -163</span></div>
+      <ul><li class="file-row"><span class="file-name">streampay_core/app/services/billing/manual_billing_state_service.py</span><span class="file-meta">+266 / -0</span><div class="mini-bar"><i style="width:6%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/admin/machine/machine_dal.py</span><span class="file-meta">+58 / -50</span><div class="mini-bar"><i style="width:3%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/admin/machine/machine_sqlcrud.py</span><span class="file-meta">+36 / -58</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/operator_onboarding/pricing_plans.py</span><span class="file-meta">+52 / -0</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/operator_onboarding/pricing_pdf_service.py</span><span class="file-meta">+2 / -36</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/operator_onboarding/view.py</span><span class="file-meta">+22 / -11</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/events.py</span><span class="file-meta">+15 / -3</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/admin/machine/machine_view.py</span><span class="file-meta">+7 / -1</span><div class="mini-bar"><i style="width:2%"></i></div></li></ul>
+    </section><section class="concern-card">
+      <div class="concern-head"><h3>Legacy subscription cleanup</h3><span>3 files · +11 / -775</span></div>
+      <ul><li class="file-row"><span class="file-name">streampay_core/jobs/deferred_billing_worker.py</span><span class="file-meta">+0 / -424</span><div class="mini-bar"><i style="width:10%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/billing/subscription_service.py</span><span class="file-meta">+11 / -333</span><div class="mini-bar"><i style="width:8%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/jobs/job_definitions.py</span><span class="file-meta">+0 / -18</span><div class="mini-bar"><i style="width:2%"></i></div></li></ul>
+    </section><section class="concern-card">
+      <div class="concern-head"><h3>Tests/ops/config</h3><span>2 files · +300 / -0</span></div>
+      <ul><li class="file-row"><span class="file-name">streampay_core/scripts/seed_manual_billing_state.py</span><span class="file-meta">+297 / -0</span><div class="mini-bar"><i style="width:7%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/pyproject.toml</span><span class="file-meta">+3 / -0</span><div class="mini-bar"><i style="width:2%"></i></div></li></ul>
+    </section><section class="concern-card">
+      <div class="concern-head"><h3>Other</h3><span>4 files · +45 / -102</span></div>
+      <ul><li class="file-row"><span class="file-name">streampay_core/app/services/billing/view.py</span><span class="file-meta">+19 / -93</span><div class="mini-bar"><i style="width:3%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/billing/models.py</span><span class="file-meta">+8 / -8</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">streampay_core/app/services/models_crud/cruds.py</span><span class="file-meta">+10 / -1</span><div class="mini-bar"><i style="width:2%"></i></div></li><li class="file-row"><span class="file-name">streampay_common/streampay_common/dal/models/__init__.py</span><span class="file-meta">+8 / -0</span><div class="mini-bar"><i style="width:2%"></i></div></li></ul>
+    </section></div>
+  </section>
+
+  <section class="grid two section">
+    <div class="card">
+      <h2>Review comments status</h2>
+      <div class="review-item warn"><div><strong>Original finding</strong> · streampay_core/scripts/seed_manual_billing_state.py:277</div><p>P1: Empty `--operator-ids` input falls back to all operators. Dangerous bulk seed risk. Reject empty allowlist input instead.
+
+According to linked Linear issue STR-1226, explicit empty operator allowlists must be rejected.</p></div><div class="review-item warn"><div><strong>Original finding</strong> · streampay_core/app/services/billing/subscription_handlers.py:149</div><p>P1: No guard against regressing a `paid` invoice back to `payment_failed` on out-of-order webhook delivery. Once an invoice is paid it should stay paid. Add a short-circuit before mutating status.</p></div><div class="review-item warn"><div><strong>Original finding</strong> · streampay_core/app/services/billing/manual_billing_calculator.py:106</div><p>P2: According to linked Linear issue STR-1226, billable days per machine should be capped to the period length. The sum here can exceed `days_in_month` if overlapping intervals exist. While the financial amount is protected by the threshold check in `prorate_machine_amount`, the `calculation_snapshot` would record incorrect `billable_days` values (e.g., 35 in a 31-day month), corrupting audit data.</p></div><div class="review-item ok"><div><strong>Addressed</strong> · streampay_core/app/services/billing/subscription_handlers.py:149</div><p>Commit 1c8585d addressed this comment by adding a guard that logs and returns whenever a manual invoice is already marked as paid, preventing the webhook from regressing its status back to payment_failed.</p></div><div class="review-item ok"><div><strong>Addressed</strong> · streampay_core/app/services/billing/manual_billing_calculator.py:106</div><p>Commit 1c8585d addressed this comment by collecting clipped intervals per machine, merging overlapping ranges via `_merged_billable_days`, and using the merged union when computing `days_by_machine`, preventing totals from exceeding the month length.</p></div><div class="review-item ok"><div><strong>Addressed</strong> · streampay_core/scripts/seed_manual_billing_state.py:277</div><p>Commit 1c8585d addressed this comment by introducing `_parse_operator_ids`, refusing explicit empty `--operator-ids` input (raising an error and exiting) and by only applying the operator filter when a non-empty list is provided, preventing the previous fallback to all operators.</p></div>
+    </div>
+    <div class="card">
+      <h2>Rollout checklist</h2>
+      <ul>
+        <li>Run DB migration before enabling execution.</li>
+        <li>Seed `machine_billing_state_history` with explicit cutover date.</li>
+        <li>Use preview before execute; execute closed billing periods only.</li>
+        <li>Keep PayFacto/non-Stripe blocked until separate readiness decision.</li>
+        <li>After first production run, reconcile local invoice rows against Stripe invoice status.</li>
+      </ul>
+      <h2 style="margin-top:18px">Current PR state</h2>
+      <ul>
+        <li>Draft: <strong>True</strong></li>
+        <li>Mergeable: <strong>MERGEABLE</strong></li>
+        <li>Review decision: <strong>none yet</strong></li>
+        <li>Generated locally: <strong>2026-05-22 14:01</strong></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="footer">Generated locally by Hermes from live GitHub PR data. File is local-only and not committed.</div>
+</div>
+</body>
+</html>
